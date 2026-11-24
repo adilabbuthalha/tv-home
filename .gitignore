@@ -1,0 +1,8 @@
+# Your TV's backup has its serial number and device IDs. Never publish it.
+backup/
+launcher/build/
+*.keystore
+*.jks
+*.apk
+.DS_Store
+wallpapers-contact.jpg

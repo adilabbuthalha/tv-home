@@ -1,0 +1,19 @@
+# package  # why (all reversible with: pm enable <pkg>)
+net.vidaatv.android.tv            # VIDAA Channels: ad-supported free channels, home banners
+net.vidaatv.hisense.android.tv    # Hisense Channels: same, VIDAA ad channels
+com.vidaa.persistent.service      # VIDAA background service for the above
+air.com.vudu.air.DownloaderTablet # Fandango at Home (preinstalled promo)
+com.pandora.android.atv           # Pandora (preinstalled promo)
+com.google.android.play.games     # Play Games (unused)
+com.google.android.videos         # Play Movies & TV store (unused)
+com.hisense.alexa                 # Hisense Alexa voice (not used)
+com.google.android.katniss        # Google Assistant / voice search (not used)
+com.google.android.tvrecommendations # recommendation rows and ads on home
+android.autoinstalls.config.hisense.xiaoyushan # auto-installs promoted apps
+com.hisense.service.message       # Hisense push messages / promos
+com.hisense.tv.protector          # Hisense "protector" cleaner app
+com.hisense.tv.b2b                # hotel / commercial mode
+com.google.android.feedback       # Google feedback reporter
+com.google.android.tv.bugreportsender # bug report uploader
+com.mediatek.androidbox           # MediaTek "Box" demo app
+com.hisense.tv.smartservice           # Hisense usage reporting (sends serial + events via Firebase)
