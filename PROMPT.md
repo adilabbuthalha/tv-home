@@ -15,6 +15,7 @@ If this folder isn't already the `tv-home` project, run `git clone https://githu
 - `configure.sh`: writes `launcher/src/io/home/tv/Config.java` (city, method, Asr, alert minutes, units, masjid offsets).
 - `launcher/`: the home screen source (`io.home.tv`), built with `launcher/build.sh`.
 - `examples/`: real disable lists from TVs, with the reason for each package.
+- `tools/setting.sh`: changes one Android setting and records it, so `restore.sh` can put the original value back.
 - `tools/connect.sh`, `tools/wallpapers.py`, `tools/photos.py` and `tools/ui.sh`: helpers.
 
 Adapt the launcher; don't start from scratch. Keep everything about my TV in a `my-tv/` folder (it's in `.gitignore`), so nothing personal ends up in a pull request.
@@ -82,7 +83,9 @@ Confirm the model, the OS and the Android version (`getprop ro.build.version.sdk
 - If the TV refuses to disable a package (Fire TV often does), note it and move on. Never try to force it.
 - Clearing app data, factory resets and firmware changes need my explicit yes each time.
 - Never enter or ask for my account passwords. If something needs a sign-in, I'll do it on the TV.
-- Keep `restore.sh` working: it re-enables everything in `backup/disabled-by-us.txt`, regrants `backup/revoked-permissions.txt`, restores the animation scales and the original home, resets Private DNS and removes the custom launcher. Check it covers every change you made.
+- **Change settings only with `tools/setting.sh <tv-ip> <global|secure|system> <key> <value>`**, never with a bare `settings put`. It records each key so `restore.sh` can put back the value from the backup.
+- If something can only be changed by hand in the TV's menus (for example Fire TV privacy screens), write it in `my-tv/manual-changes.txt` (one line: where it is, what it was, what it is now). `restore.sh` prints that list at the end.
+- Keep `restore.sh` working: it re-enables everything in `backup/disabled-by-us.txt`, regrants `backup/revoked-permissions.txt`, puts back every setting in `backup/changed-settings.txt` (plus Private DNS and Wi-Fi/Bluetooth scanning) to its original value, restores the animation scales and the original home, and removes the custom launcher. Check it covers every change you made.
 - Take a screenshot after each step into `my-tv/screens/` (`adb exec-out screencap -p > file.png`).
 - Nothing leaves the TV except the weather request (city-level coordinates only) and normal app traffic. Prayer times are calculated on the TV, never through an online API.
 
@@ -98,13 +101,13 @@ Confirm the model, the OS and the Android version (`getprop ro.build.version.sdk
    - feedback and bug uploaders
    - the maker's usage and ACR reporting services
 3. **Privacy**:
-   - set Private DNS (`settings put global private_dns_mode hostname` and `private_dns_specifier dns.adguard-dns.com`, or the NextDNS host), then verify that `doubleclick.net` and `app-measurement.com` no longer resolve. If the TV ignores Private DNS, tell me how to set the DNS on the router instead.
+   - set Private DNS with `tools/setting.sh` (`global private_dns_mode hostname`, then `global private_dns_specifier dns.adguard-dns.com`, or the NextDNS host), then verify that `doubleclick.net` and `app-measurement.com` no longer resolve. If the TV ignores Private DNS, tell me how to set the DNS on the router instead.
    - delete the advertising ID
-   - turn off usage and diagnostics, ACR / "viewing information", and Wi-Fi/Bluetooth background scanning
+   - turn off usage and diagnostics, ACR / "viewing information", and Wi-Fi/Bluetooth background scanning (`global wifi_scan_always_enabled 0`, `global ble_scan_always_enabled 0`), all through `tools/setting.sh` or, for menu-only switches, logged in `my-tv/manual-changes.txt`
    - revoke the microphone, contacts and location permissions apps don't need (list them in `backup/revoked-permissions.txt`)
    - find and disable the maker's telemetry service (on Hisense it was `com.hisense.tv.smartservice`, which uploaded events tagged with the serial number)
 4. **Speed and storage**:
-   - set the animation scales to 0.5x
+   - set the animation scales to 0.5x (with `tools/setting.sh`)
    - `pm trim-caches` to clear caches the apps can rebuild
    - report free space before and after
    - ask before clearing any big app's data

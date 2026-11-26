@@ -51,7 +51,7 @@ Not sure what you have? Look in Settings > About on the TV.
 ```bash
 ./restore.sh <tv-ip>
 ```
-This re-enables every app that was turned off, restores the animation speeds and permissions, resets the DNS, puts the original home screen back and removes this one. Debugging needs to still be on.
+This re-enables every app that was turned off, gives back removed permissions, puts every changed setting (DNS, Wi-Fi and Bluetooth scanning, usage reporting, animation speeds) back to the value it had before, restores the original home screen and removes this one. It also lists anything that was switched by hand in the TV's menus, so you can flip it back. Debugging needs to still be on.
 
 ## Doing it by hand
 ```bash
@@ -62,6 +62,7 @@ This re-enables every app that was turned off, restores the animation speeds and
 ```
 - `<tv-ip>` is the TV's IP address, like `192.168.1.50`. For a TV paired with Wireless debugging, use `192.168.1.50:<port>` instead.
 - On Windows, run the scripts inside WSL (Ubuntu).
+- Change settings with `tools/setting.sh <tv-ip> global private_dns_mode hostname` (and so on) instead of a bare `adb shell settings put`. It records the change so `restore.sh` can put the original value back.
 - `examples/` shows what was turned off on one TV and why. Package names differ by brand, so check each line against your own TV.
 - Run `./configure.sh` with no arguments to see every option, including the prayer methods and the minute offsets that match your masjid.
 

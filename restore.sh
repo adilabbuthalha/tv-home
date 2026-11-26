@@ -23,17 +23,32 @@ while IFS='=' read -r k v; do
   echo "  $k=$v"
 done < backup/animation-scales.txt
 
-echo "2b/4 Undoing privacy changes"
-# Private DNS back to the Android default (automatic)
-adb shell -n settings delete global private_dns_specifier </dev/null >/dev/null
-adb shell -n settings put global private_dns_mode opportunistic </dev/null
-adb shell -n settings delete global ble_scan_always_enabled </dev/null >/dev/null
+echo "2b/4 Putting back every setting the setup changed"
+# Each key goes back to its value in the backup, or is removed if the TV didn't have it.
+# changed-settings.txt is written by tools/setting.sh; the keys below are always checked as well.
+restore_key() {  # <namespace> <key>
+  local ns=$1 key=$2 line
+  line=$(grep -m1 "^$key=" "backup/settings-$ns.txt" 2>/dev/null || true)
+  if [ -n "$line" ]; then
+    adb shell -n settings put "$ns" "$key" "${line#*=}" </dev/null
+    echo "  $ns $key = ${line#*=}"
+  else
+    adb shell -n settings delete "$ns" "$key" </dev/null >/dev/null
+    echo "  $ns $key removed (it wasn't set before)"
+  fi
+}
+{
+  [ -f backup/changed-settings.txt ] && grep -v '^#' backup/changed-settings.txt
+  printf '%s\n' "global private_dns_mode" "global private_dns_specifier" \
+    "global wifi_scan_always_enabled" "global ble_scan_always_enabled"
+} | awk 'NF==2 && !seen[$0]++' | while read -r ns key; do restore_key "$ns" "$key"; done
 # give back permissions that were removed
 if [ -f backup/revoked-permissions.txt ]; then
   while read -r pkg perm; do [ -n "$pkg" ] && adb shell -n pm grant "$pkg" "$perm" </dev/null 2>/dev/null && echo "  granted $perm to $pkg"; done < backup/revoked-permissions.txt
 fi
 adb shell -n cmd notification disallow_listener io.home.tv/io.home.tv.NotifService </dev/null 2>/dev/null
 echo "  note: the deleted advertising ID can be recreated in Settings > Device Preferences > Ads (Get new advertising ID)"
+[ -f my-tv/manual-changes.txt ] && { echo "  These were changed by hand in the TV menus; switch them back the same way:"; sed 's/^/    /' my-tv/manual-changes.txt; }
 
 echo "3/4 Making the original home screen the default again"
 HOME_ACT=$(grep -m1 '/' backup/home-launcher.txt 2>/dev/null | tr -d '[:space:]')

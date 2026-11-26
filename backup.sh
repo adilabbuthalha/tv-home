@@ -26,4 +26,5 @@ for k in window_animation_scale transition_animation_scale animator_duration_sca
 done > backup/animation-scales.txt
 : > backup/disabled-by-us.txt          # add each package you disable here (one per line)
 : > backup/revoked-permissions.txt     # add "<package> <permission>" for each permission you remove
+: > backup/changed-settings.txt        # tools/setting.sh adds "<namespace> <key>" for each setting it changes
 echo "Backed up to backup/ ($(ls backup | wc -l | tr -d ' ') files). Keep this folder: restore.sh needs it."
