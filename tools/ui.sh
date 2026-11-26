@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # print visible texts on the TV, marking the focused item with >
-: "${ANDROID_SERIAL:?Set ANDROID_SERIAL=<tv-ip>:5555 first}"
+: "${ANDROID_SERIAL:?Set ANDROID_SERIAL=<tv-ip>:5555 (or <tv-ip>:<port>) first}"
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
 adb shell cat /sdcard/ui.xml | python3 -I -c '
 import sys,re

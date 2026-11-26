@@ -1,17 +1,12 @@
 #!/usr/bin/env bash
 # Put the TV back how it was before the setup (needs the backup/ folder made by backup.sh).
-# Usage: ./restore.sh <tv-ip>
+# Usage: ./restore.sh <tv-ip>   (or <tv-ip>:<port> for Wireless debugging)
 # Needs: adb, and USB debugging still on at the TV.
 set -u
 cd "$(dirname "$0")"
-IP="${1:?Usage: ./restore.sh <tv-ip>  (find it in Settings > Network on the TV)}"
-export ANDROID_SERIAL="$IP:5555"
-
-adb connect "$ANDROID_SERIAL" >/dev/null
-if [ "$(adb get-state 2>/dev/null)" != "device" ]; then
-  echo "Can't reach the TV at $ANDROID_SERIAL. Check it's on, on the same wifi, and USB debugging is on."
-  exit 1
-fi
+. tools/connect.sh
+tv_connect "${1:-}" || exit 1
+[ -d backup ] || { echo "No backup/ folder here. restore.sh needs the backup made by backup.sh."; exit 1; }
 
 echo "1/4 Re-enabling every app this setup disabled"
 while read -r p; do
@@ -42,10 +37,18 @@ echo "  note: the deleted advertising ID can be recreated in Settings > Device P
 
 echo "3/4 Making the original home screen the default again"
 HOME_ACT=$(grep -m1 '/' backup/home-launcher.txt 2>/dev/null | tr -d '[:space:]')
-HOME_ACT=${HOME_ACT:-com.google.android.tvlauncher/.MainActivity}
-adb shell -n pm enable --user 0 "${HOME_ACT%%/*}" </dev/null >/dev/null
-adb shell -n cmd package set-home-activity "$HOME_ACT" </dev/null
-echo "  home is $HOME_ACT"
+case "$HOME_ACT" in io.home.tv/*) HOME_ACT="";; esac   # backup taken after install: ignore it
+if [ -z "$HOME_ACT" ]; then
+  # no record: pick whichever stock launcher this TV has (Google TV, Android TV, Fire TV)
+  for a in com.google.android.apps.tv.launcherx/.home.HomeActivity com.google.android.tvlauncher/.MainActivity com.amazon.tv.launcher/.ui.HomeActivity_vNext; do
+    adb shell -n pm list packages </dev/null | grep -qx "package:${a%%/*}" && { HOME_ACT=$a; break; }
+  done
+fi
+if [ -n "$HOME_ACT" ]; then
+  adb shell -n pm enable --user 0 "${HOME_ACT%%/*}" </dev/null >/dev/null
+  adb shell -n cmd package set-home-activity "$HOME_ACT" </dev/null 2>/dev/null || true
+  echo "  home is $HOME_ACT"
+fi
 
 echo "4/4 Removing the custom home screen (if installed)"
 if adb shell -n pm list packages </dev/null | grep -qx 'package:io.home.tv'; then

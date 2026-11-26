@@ -1,13 +1,11 @@
 #!/usr/bin/env bash
 # Saves the TV's current state to backup/ BEFORE any change, so restore.sh can undo everything.
-# Usage: ./backup.sh <tv-ip>
+# Usage: ./backup.sh <tv-ip>   (or <tv-ip>:<port> for Wireless debugging)
 # backup/ holds your TV's serial number and device IDs: it is in .gitignore, never publish it.
 set -euo pipefail
 cd "$(dirname "$0")"
-IP="${1:?Usage: ./backup.sh <tv-ip>}"
-export ANDROID_SERIAL="$IP:5555"
-adb connect "$ANDROID_SERIAL" >/dev/null
-[ "$(adb get-state 2>/dev/null)" = "device" ] || { echo "Can't reach the TV at $ANDROID_SERIAL"; exit 1; }
+. tools/connect.sh
+tv_connect "${1:-}" || exit 1
 if [ -d backup ] && [ -n "$(ls -A backup 2>/dev/null)" ]; then
   echo "backup/ already has files. Keep the first backup (taken before any change): move it aside first if you really want a new one."; exit 1
 fi

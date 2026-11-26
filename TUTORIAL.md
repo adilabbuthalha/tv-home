@@ -1,63 +1,55 @@
-# Tutorial: set up your TV with Claude Code and adb
+# Tutorial: set up your TV with Claude Code
 
-About 30 to 45 minutes. You need the TV, a Mac or PC on the same Wi-Fi, and the TV remote.
+About 30 to 45 minutes. You need the TV, its remote, and a Mac, Windows or Linux computer on the same Wi-Fi.
 
-## 1. Turn on debugging on the TV (5 min)
-1. Go to **Settings > System > About** (on some TVs it's **Settings > Device Preferences > About**).
-2. Scroll to **Build** and click it 7 times until it says "You are now a developer".
-3. Go back to **Developer options** and turn on **USB debugging**. If you see **Network debugging** or **Wireless debugging**, turn that on too.
-4. Find the TV's IP address under **Settings > Network & Internet > (your Wi-Fi)**. It looks like `192.168.x.x`.
+## 1. Check your TV (1 min)
+Look in **Settings > About** on the TV. This works on Google TV, Android TV (Android 8 or later) and Amazon Fire TV. On Samsung, LG, Roku and VIDAA TVs it can only do the privacy settings. The table in the [README](README.md#check-your-tv-first) has the details.
 
-## 2. Install the tools on your computer (10 min)
-- **adb** (Android platform tools):
-  - Mac: `brew install android-platform-tools`
-  - Windows: download "SDK Platform-Tools" from developer.android.com and unzip it
-- **Claude Code:** follow the install steps at https://claude.com/claude-code
-- **This repo:** `git clone https://github.com/<you>/tv-home && cd tv-home`
-- **Optional, to build the home screen yourself:** the Android SDK command-line tools with build-tools 35 and platform 34, plus Java 17. Claude Code can install these for you.
+## 2. Turn on debugging on the TV (5 min)
+- **Google TV:** Settings > System > About > click **Android TV OS build** 7 times until it says you're a developer. Then Settings > System > Developer options > turn on **USB debugging**.
+- **Android TV (older menus):** Settings > Device Preferences > About > click **Build** 7 times. Then Developer options > turn on **USB debugging**.
+- **Fire TV:** Settings > My Fire TV > About > click the device name 7 times. Then My Fire TV > Developer options > turn on **ADB debugging**.
 
-## 3. Connect to the TV (2 min)
-```bash
-adb connect 192.168.x.x:5555
-```
-The TV asks "Allow USB debugging?" Tick **Always allow from this computer** and press **OK**. Check that it worked:
-```bash
-adb devices        # shows 192.168.x.x:5555  device
-```
-If it says `unauthorized`, look at the TV for the prompt. If it says `failed to connect`, check that the TV and the computer are on the same Wi-Fi and that debugging is on.
+Then note the TV's IP address from **Settings > Network** (it looks like `192.168.x.x`).
 
-## 4. Let Claude Code do the work (15 to 25 min)
+## 3. Install Claude Code (5 min)
+Follow the steps at https://claude.com/claude-code. On Windows, set up WSL (Ubuntu) first and install Claude Code inside it, because the scripts are bash.
+
+You don't need to install anything else yourself: Claude Code checks for adb, Java and the Android tools and asks before installing what's missing.
+
+## 4. Paste the prompt (20 to 30 min)
+Open Claude Code in an empty folder:
 ```bash
 claude
 ```
 Paste in everything from [`PROMPT.md`](PROMPT.md). Claude Code will:
-1. **Ask you questions:** your TV, who watches it, the apps to keep, your city, prayer method and Asr, alert timing, reminders, weather units, wallpapers and privacy choices.
-2. **Back up the TV** with `./backup.sh`. Never skip this.
-3. **List every app** with a plain-English purpose, sorted into keep, turn off or ask. You approve the list before anything is changed.
-4. **Turn off the junk** (disable only, never uninstall).
-5. **Lock down privacy:** encrypted DNS, deleting the ad ID, turning off tracking and diagnostics, and removing permissions apps don't need. Then it checks that the ad domains are blocked.
-6. **Build and install the home screen** with your settings, then test the prayer alerts.
-7. **Restart the TV** and check everything still works.
+1. **Download this project** into the folder.
+2. **Ask you questions:** your TV, who watches it, the apps to keep, your city, prayer alerts, reminders, weather units, wallpapers and privacy choices. Then it repeats back the plan and waits for your OK.
+3. **Set up your computer:** adb, Java and the Android tools, asking before each install.
+4. **Connect to the TV:** the TV shows "Allow USB debugging?" Tick **Always allow from this computer** and press **OK**.
+5. **Back up the TV** with `./backup.sh`. Never skip this.
+6. **List every app** with a plain-English purpose, sorted into keep, turn off or ask. You approve the list before anything changes.
+7. **Turn off the junk** (disable only, never uninstall) and **lock down privacy**: encrypted DNS, deleting the ad ID, and turning off tracking and diagnostics. Then it checks that the ad domains are blocked.
+8. **Build your home screen** with your answers, install it and test the prayer alerts.
+9. **Restart the TV** and check everything still works.
 
-Claude Code asks before every command that changes the TV, so you stay in control.
+It asks before every command that changes the TV, so you stay in control.
+
+### If it can't connect
+- `unauthorized`: look at the TV for the "Allow debugging?" prompt and press OK.
+- `failed to connect`: check the TV and the computer are on the same Wi-Fi and debugging is on.
+- Newer TVs with **Wireless debugging** (like the Google TV Streamer): open Developer options > Wireless debugging > "Pair device with pairing code". Claude Code runs `adb pair` with the code shown and then connects using the port on that screen.
 
 ## 5. Undo anytime
 ```bash
 ./restore.sh 192.168.x.x
 ```
 
-## Doing it by hand instead
-Use the commands under "The manual way" in the [README](README.md). The ones you'll use most:
-```bash
-adb shell pm list packages                     # every app on the TV
-adb shell pm disable-user --user 0 <package>   # turn an app off (reversible)
-adb shell pm enable <package>                  # turn it back on
-adb shell settings put global private_dns_mode hostname
-adb shell settings put global private_dns_specifier dns.adguard-dns.com
-adb shell settings put global window_animation_scale 0.5
-```
+## 6. Made something cool?
+If you added a feature or got it working on a new TV, ask Claude Code to prepare it as a pull request. See [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## Tips for filming it
 - Blur the TV's IP address, your Wi-Fi name and any notifications in the edit.
+- Show the questions and your answers: that's the part viewers copy.
 - Do the backup on camera: it's the step that makes people trust the rest.
 - Show the before and after home screens side by side.

@@ -1,24 +1,41 @@
 #!/usr/bin/env bash
 # Writes launcher/src/io/home/tv/Config.java from your answers.
-# Usage: ./configure.sh <lat> <lng> [method] [asr] [lead-minutes] [temp-unit]
-#   lat, lng      city-level, e.g. 40.71 -74.01 (round to 2 decimals; don't use your exact address)
-#   method        ISNA (default) | MWL | Egypt | Karachi | Tehran
-#   asr           standard (default) | hanafi
+# Usage: ./configure.sh <lat> <lng> [method] [asr] [lead-minutes] [temp-unit] [adjust]
+#   lat, lng      city-level, e.g. 40.71 -74.01 (rounded to 2 decimals; never your exact address)
+#   method        ISNA (default) | MWL | Egypt | Karachi | Tehran | UmmAlQura | Gulf | Kuwait |
+#                 Qatar | Singapore | Turkey | France | Moonsighting
+#   asr           standard (default, Shafi'i/Maliki/Hanbali) | hanafi
 #   lead-minutes  alert card this many minutes before each prayer, 0 to turn off (default 10)
 #   temp-unit     fahrenheit (default) | celsius
+#   adjust        minutes to add to Fajr,Sunrise,Dhuhr,Asr,Maghrib,Isha to match your masjid,
+#                 e.g. "0,0,2,0,3,0" (default all 0)
+# Example: ./configure.sh 51.51 -0.13 MWL hanafi 15 celsius "0,0,0,0,2,0"
 set -euo pipefail
 cd "$(dirname "$0")"
-[ $# -ge 2 ] || { sed -n 2,9p "$0"; exit 1; }
+[ $# -ge 2 ] || { sed -n 2,12p "$0"; exit 1; }
 LAT=$(printf '%.2f' "$1"); LNG=$(printf '%.2f' "$2")
-METHOD=${3:-ISNA}; ASR=${4:-standard}; LEAD=${5:-10}; UNIT=${6:-fahrenheit}
+METHOD=${3:-ISNA}; ASR=${4:-standard}; LEAD=${5:-10}; UNIT=${6:-fahrenheit}; ADJ=${7:-0,0,0,0,0,0}
+IM=0; IMR=0   # Isha as minutes after Maghrib (0 = use the Isha angle)
 case "$METHOD" in
-  ISNA) F=15.0; I=15.0;; MWL) F=18.0; I=17.0;; Egypt) F=19.5; I=17.5;;
-  Karachi) F=18.0; I=18.0;; Tehran) F=17.7; I=14.0;;
-  *) echo "Unknown method $METHOD (use ISNA, MWL, Egypt, Karachi or Tehran)"; exit 1;;
+  ISNA)         F=15.0; I=15.0;;
+  MWL)          F=18.0; I=17.0;;
+  Egypt)        F=19.5; I=17.5;;
+  Karachi)      F=18.0; I=18.0;;
+  Tehran)       F=17.7; I=14.0;;
+  UmmAlQura)    F=18.5; I=18.0; IM=90; IMR=120;;
+  Gulf)         F=19.5; I=18.0; IM=90;;
+  Kuwait)       F=18.0; I=17.5;;
+  Qatar)        F=18.0; I=18.0; IM=90;;
+  Singapore)    F=20.0; I=18.0;;
+  Turkey)       F=18.0; I=17.0;;
+  France)       F=12.0; I=12.0;;
+  Moonsighting) F=18.0; I=18.0;;   # 18/18 without the committee's seasonal adjustment
+  *) echo "Unknown method $METHOD. Use one of: ISNA MWL Egypt Karachi Tehran UmmAlQura Gulf Kuwait Qatar Singapore Turkey France Moonsighting"; exit 1;;
 esac
 case "$ASR" in standard) A=1.0;; hanafi) A=2.0;; *) echo "asr must be standard or hanafi"; exit 1;; esac
 case "$UNIT" in fahrenheit|celsius) ;; *) echo "temp-unit must be fahrenheit or celsius"; exit 1;; esac
 [[ "$LEAD" =~ ^[0-9]+$ ]] || { echo "lead-minutes must be a whole number"; exit 1; }
+[[ "$ADJ" =~ ^-?[0-9]+(,-?[0-9]+){5}$ ]] || { echo "adjust must be 6 whole numbers, e.g. 0,0,2,0,3,0"; exit 1; }
 F_OUT=launcher/src/io/home/tv/Config.java
 cat > "$F_OUT" <<JAVA
 package io.home.tv;
@@ -28,11 +45,15 @@ public final class Config {
     public static final double LAT = $LAT, LNG = $LNG;
     public static final String METHOD = "$METHOD";
     public static final double FAJR_ANGLE = $F, ISHA_ANGLE = $I;
+    /** Isha this many minutes after Maghrib (0 = use ISHA_ANGLE); the Ramadan value applies in Ramadan. */
+    public static final int ISHA_MINUTES = $IM, ISHA_MINUTES_RAMADAN = $IMR;
     public static final double ASR_FACTOR = $A;
+    /** Minutes added to Fajr, Sunrise, Dhuhr, Asr, Maghrib, Isha to match the local masjid. */
+    public static final int[] ADJUST_MIN = {$ADJ};
     public static final int ALERT_LEAD_MIN = $LEAD;
     public static final String TEMP_UNIT = "$UNIT";
     private Config() {}
 }
 JAVA
-echo "Wrote $F_OUT: $LAT,$LNG $METHOD asr=$ASR lead=${LEAD}min $UNIT"
-echo "Next: ./launcher/build.sh && adb -s <tv-ip>:5555 install -r launcher/build/Home.apk"
+echo "Wrote $F_OUT: $LAT,$LNG $METHOD asr=$ASR lead=${LEAD}min $UNIT adjust=$ADJ"
+echo "Next: ./launcher/build.sh, then ./install.sh <tv-ip>"

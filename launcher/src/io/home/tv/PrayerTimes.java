@@ -11,6 +11,8 @@ import java.util.TimeZone;
 public final class PrayerTimes {
     public static final double LAT = Config.LAT, LNG = Config.LNG;
     static final double FAJR_ANGLE = Config.FAJR_ANGLE, ISHA_ANGLE = Config.ISHA_ANGLE, ASR_FACTOR = Config.ASR_FACTOR;
+    /** If above 0, Isha is this many minutes after Maghrib instead of a sun angle (Umm al-Qura, Gulf, Qatar). */
+    static final int ISHA_MINUTES = Config.ISHA_MINUTES, ISHA_MINUTES_RAMADAN = Config.ISHA_MINUTES_RAMADAN;
 
     public static final String[] NAMES = {"Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"};
     /** Index into NAMES of the entries that are prayers (Sunrise is not). */
@@ -41,11 +43,21 @@ public final class PrayerTimes {
         base.set(Calendar.HOUR_OF_DAY, 0); base.set(Calendar.MINUTE, 0);
         base.set(Calendar.SECOND, 0); base.set(Calendar.MILLISECOND, 0);
         long midnight = base.getTimeInMillis();
+        if (ISHA_MINUTES > 0) {
+            int mins = ISHA_MINUTES;
+            if (ISHA_MINUTES_RAMADAN > 0) {
+                try {
+                    java.time.LocalDate ld = java.time.LocalDate.of(y, m, d);
+                    if (Hijri.of(ld)[1] == 9) mins = ISHA_MINUTES_RAMADAN;
+                } catch (RuntimeException ignored) { }
+            }
+            t[5] = t[4] + mins / 60.0;
+        }
         long[] out = new long[6];
         for (int i = 0; i < 6; i++) {
             double local = t[i] + tzHours - LNG / 15.0;
-            // round to the nearest minute, like printed timetables
-            long minutes = Math.round(local * 60.0);
+            // round to the nearest minute, like printed timetables, then apply the local masjid offsets
+            long minutes = Math.round(local * 60.0) + Config.ADJUST_MIN[i];
             out[i] = midnight + minutes * 60000L;
         }
         return out;
