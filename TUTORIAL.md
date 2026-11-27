@@ -1,5 +1,7 @@
 # Tutorial: set up your TV with Claude Code
 
+The project: https://github.com/adilabbuthalha/tv-home
+
 About 30 to 45 minutes. You need the TV, its remote, and a Mac, Windows or Linux computer on the same Wi-Fi.
 
 ## 1. Check your TV (1 min)

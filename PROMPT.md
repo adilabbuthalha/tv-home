@@ -108,7 +108,7 @@ Confirm the model, the OS and the Android version (`getprop ro.build.version.sdk
    - find and disable the maker's telemetry service (on Hisense it was `com.hisense.tv.smartservice`, which uploaded events tagged with the serial number)
 4. **Speed and storage**:
    - set the animation scales to 0.5x (with `tools/setting.sh`)
-   - `pm trim-caches` to clear caches the apps can rebuild
+   - `pm trim-caches 999G` to clear every cache the apps can rebuild
    - report free space before and after
    - ask before clearing any big app's data
 5. **Home screen**: run `./configure.sh <lat> <lng> <method> <asr> <lead> <units> <offsets>` with my answers (if I didn't name a method, pick the one most used in my country from the list in `configure.sh`, and tell me which), then adapt `io.home.tv` for the extras I picked:
