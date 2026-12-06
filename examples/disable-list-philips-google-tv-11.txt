@@ -1,0 +1,19 @@
+# Philips 75PQT8169/56 (Google TV, Android 11; MediaTek / KTC platform)
+# package  # why (all reversible with: pm enable <pkg>)
+android.autoinstalls.config.google.gtvpai # silently installs promoted apps
+com.google.android.videos # Play Movies & TV store (unused)
+com.google.android.play.games # Play Games (unused)
+com.google.android.youtube.tvmusic # YouTube Music (unused)
+com.google.android.feedback # Google feedback reporter
+com.mediatek.androidbox # MediaTek demo app
+fusion.android.tv.demo # demo app
+# Only needed to let a custom home screen replace Google TV's (install.sh does this with DISABLE_STOCK_HOME=1):
+com.google.android.apps.tv.launcherx # Google TV home: outranks any third-party home app
+com.google.android.tungsten.setupwraith # setup wizard: its blank RecoveryActivity becomes the home once launcherx is off.
+#   Side effect: Settings > Privacy > Usage & diagnostics lives in this package and stops opening while it is off
+#   (turn the package back on to change that switch, then off again).
+#
+# Left on on purpose: ktc.factorymenu.ui, mediatek.factorymenu.ui, com.ktc.tv.factory, com.ktc.serialport (factory menus),
+# com.mediatek.* TV services, com.google.android.katniss (Assistant).
+# Notes from this TV: no Philips ad channels or promo apps were present; no ACR package; no built-in microphone
+# (no android.hardware.microphone feature), so there is no always-listening mode to turn off.

@@ -84,6 +84,9 @@ public class MainActivity extends Activity {
     FrameLayout appsPanel;      // any full-screen panel: all apps, search, inputs, notifications
     View returnFocus;
     StatusIcon wifiIcon, bellIcon; TextView netLabel;
+    View nightDim, nightWarm; int nightState = -1;          // -1 unknown, 0 day, 1 night
+    TextView ramadanLine, occasionLine;
+    LinearLayout ayahCard; TextView ayahRef, ayahAr, ayahEn; long ayahDay = Long.MIN_VALUE;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -167,8 +170,14 @@ public class MainActivity extends Activity {
         bottom.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
                 new int[]{Color.argb(225, 0, 0, 0), Color.argb(170, 0, 0, 0), Color.argb(0, 0, 0, 0)}));
         root.addView(bottom, new FrameLayout.LayoutParams(-1, px(300), Gravity.BOTTOM));
+        // night mode: a dark layer and a warm amber layer over the picture, faded in after 9pm
+        nightDim = new View(this); nightDim.setBackgroundColor(Color.rgb(4, 3, 2)); nightDim.setAlpha(0f);
+        nightWarm = new View(this); nightWarm.setBackgroundColor(Color.rgb(255, 140, 40)); nightWarm.setAlpha(0f);
+        root.addView(nightDim, new FrameLayout.LayoutParams(-1, -1));
+        root.addView(nightWarm, new FrameLayout.LayoutParams(-1, -1));
 
         root.addView(buildClock(), lp(-2, -2, Gravity.TOP | Gravity.START, 56, 26, 0, 0));
+        root.addView(buildAyahCard(), lp(px(400), -2, Gravity.TOP | Gravity.END, 0, 152, 56, 0));
         root.addView(buildStatus(), lp(-2, -2, Gravity.TOP | Gravity.END, 0, 26, 50, 0));
         root.addView(weatherRow, lp(-2, -2, Gravity.TOP | Gravity.END, 0, 96, 56, 0));
         prayers = new PrayerRow(this);
@@ -209,6 +218,17 @@ public class MainActivity extends Activity {
         week.setPadding(0, px(18), 0, 0);
         col.addView(week);
 
+        // the next Islamic occasion, and (in Ramadan only) the suhoor / iftar countdown
+        occasionLine = text(12, DIM, "sans-serif");
+        occasionLine.setPadding(0, px(8), 0, 0);
+        occasionLine.setSingleLine(true);
+        col.addView(occasionLine);
+        ramadanLine = text(14, GOLD, "sans-serif-medium");
+        ramadanLine.setPadding(0, px(10), 0, 0);
+        ramadanLine.setSingleLine(true);
+        ramadanLine.setVisibility(View.GONE);
+        col.addView(ramadanLine);
+
         // weather: now + 3-day outlook on one quiet line
         weatherRow = new LinearLayout(this);
         weatherRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -229,6 +249,41 @@ public class MainActivity extends Activity {
         weatherRow.addView(wDays);
         weatherRow.setVisibility(View.INVISIBLE);
         return col;
+    }
+
+    /** A small card with the day's ayah or dua: Arabic, then the English, then the reference. */
+    View buildAyahCard() {
+        ayahCard = new LinearLayout(this);
+        ayahCard.setOrientation(LinearLayout.VERTICAL);
+        ayahCard.setPadding(px(18), px(12), px(18), px(13));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.argb(118, 10, 12, 16)); bg.setCornerRadius(px(18));
+        bg.setStroke(Math.max(1, px(0.75f)), Color.argb(34, 255, 255, 255));
+        ayahCard.setBackground(bg);
+        ayahRef = text(10, GOLD, "sans-serif-medium");
+        ayahRef.setLetterSpacing(0.14f);
+        ayahAr = text(19, Color.WHITE, "serif");
+        ayahAr.setGravity(Gravity.RIGHT);
+        ayahAr.setTextDirection(View.TEXT_DIRECTION_RTL);
+        ayahAr.setLineSpacing(0, 1.25f);
+        ayahAr.setMaxLines(4);
+        ayahAr.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        ayahAr.setPadding(0, px(7), 0, px(7));
+        ayahEn = text(12, Color.argb(205, 255, 255, 255), "sans-serif-light");
+        ayahEn.setMaxLines(3);
+        ayahEn.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        ayahCard.addView(ayahRef); ayahCard.addView(ayahAr); ayahCard.addView(ayahEn);
+        return ayahCard;
+    }
+
+    void showAyah(LocalDate d) {
+        long key = d.toEpochDay();
+        if (key == ayahDay) return;
+        ayahDay = key;
+        String[] a = Ayahs.forDay(d);
+        ayahRef.setText("DAILY AYAH  ·  QURAN " + a[0].replace("-", "–"));
+        ayahAr.setText(a[1]);
+        ayahEn.setText(a[2]);
     }
 
     void showWeather(Weather.Data d) {
@@ -282,6 +337,7 @@ public class MainActivity extends Activity {
                     isToday ? "sans-serif" : "sans-serif-light");
             num.setPadding(0, px(5), 0, px(3));
             num.setText(String.valueOf(d.getDayOfMonth()));
+            String occasion = Occasions.on(d);
             TextView hj = text(10, Color.argb(past ? 90 : 200, Color.red(GOLD), Color.green(GOLD), Color.blue(GOLD)), "sans-serif");
             hj.setText(String.valueOf(Hijri.of(d)[0]));
             View dot = new View(this);
@@ -292,6 +348,16 @@ public class MainActivity extends Activity {
             LinearLayout.LayoutParams dp2 = new LinearLayout.LayoutParams(px(4), px(4));
             dp2.setMargins(0, px(5), 0, 0);
             c.addView(dot, dp2);
+            if (occasion != null) {   // a small gold diamond marks Eid and other Islamic dates
+                View star = new View(this);
+                GradientDrawable sg = new GradientDrawable();
+                sg.setColor(GOLD);
+                star.setBackground(sg);
+                star.setRotation(45f);
+                LinearLayout.LayoutParams sp2 = new LinearLayout.LayoutParams(px(6), px(6));
+                sp2.setMargins(0, px(3), 0, 0);
+                c.addView(star, sp2);
+            }
             week.addView(c, new LinearLayout.LayoutParams(px(42), -2));
         }
     }
@@ -442,6 +508,13 @@ public class MainActivity extends Activity {
             try { st = tim.getInputState(i.getId()); } catch (Exception ignored) {}
             String sub = custom != null && custom.length() > 0 && !custom.toString().equals(label) ? custom.toString()
                     : (st == TvInputManager.INPUT_STATE_CONNECTED ? "In use" : null);
+            for (String pair : Config.INPUT_NOTES.split(";")) {   // your own names, e.g. "HDMI 3=Cable box"
+                int eq = pair.indexOf('=');
+                if (eq > 0 && pair.substring(0, eq).trim().equalsIgnoreCase(label.trim())) {
+                    String note = pair.substring(eq + 1).trim();
+                    sub = st == TvInputManager.INPUT_STATE_CONNECTED ? note + "  ·  In use" : note;
+                }
+            }
             final Uri uri = TvContract.buildChannelUriForPassthroughInput(i.getId());
             View row = sheetRow(label, sub, v -> {
                 closeApps();
@@ -574,10 +647,23 @@ public class MainActivity extends Activity {
         dock.setGravity(Gravity.CENTER);
         dock.setClipChildren(false); dock.setClipToPadding(false);
         dock.setPadding(px(20), px(16), px(20), px(14));
-        addDockApp(YOUTUBE, "YouTube");
-        addDockGlyph(LIVE_TV, "Live TV", new Glyph(Glyph.TV));
-        addDockTile("All Apps", new Glyph(Glyph.APPS), v -> openApps());
-        addDockGlyph(SETTINGS, "Settings", new Glyph(Glyph.GEAR));
+        // The order comes from Config.DOCK (set with DOCK=... when you run configure.sh):
+        // app package names, plus the words livetv, inputs, apps and settings for the icon tiles.
+        for (String raw : Config.DOCK.split(",")) {
+            String t = raw.trim();
+            if (t.isEmpty()) continue;
+            switch (t) {
+                case "livetv":   addDockGlyph(LIVE_TV, "Live TV", new Glyph(Glyph.TV)); break;
+                case "inputs":   addDockTile("Inputs", new Glyph(Glyph.TV), v -> { returnFocus = v; openInputs(); }); break;
+                case "apps":     addDockTile("All Apps", new Glyph(Glyph.APPS), v -> { returnFocus = v; openApps(); }); break;
+                case "settings": addDockGlyph(SETTINGS, "Settings", new Glyph(Glyph.GEAR)); break;
+                default:
+                    String label = t;
+                    try { label = getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(t, 0)).toString(); }
+                    catch (Exception ignored) {}
+                    addDockApp(t, label);
+            }
+        }
         return dock;
     }
 
@@ -619,8 +705,9 @@ public class MainActivity extends Activity {
         name.setPadding(0, px(10), 0, 0);
         name.setAlpha(0f);
 
-        col.addView(tile, new LinearLayout.LayoutParams(px(128), px(72)));
-        col.addView(name, new LinearLayout.LayoutParams(px(128), -2));
+        int tw = art instanceof Glyph ? 58 : 90;   // icon tiles are narrower than app banners so the whole row fits
+        col.addView(tile, new LinearLayout.LayoutParams(px(tw), px(51)));
+        col.addView(name, new LinearLayout.LayoutParams(px(Math.max(tw, 70)), -2));
         wrap.addView(col);
 
         wrap.setFocusable(true);
@@ -632,7 +719,7 @@ public class MainActivity extends Activity {
             name.animate().alpha(f ? 1f : 0f).translationY(f ? px(5) : 0).setDuration(180).start();
         });
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
-        p.setMargins(px(16), 0, px(16), 0);
+        p.setMargins(px(5), 0, px(5), 0);
         dock.addView(wrap, p);
     }
 
@@ -801,6 +888,27 @@ public class MainActivity extends Activity {
         else if (ms < t[4])         { period = "Asr";     nextIdx = 4; until = span(t[4] - ms) + " until Maghrib"; }
         else if (ms < t[5])         { period = "Maghrib"; nextIdx = 5; until = span(t[5] - ms) + " until Isha"; }
         else { period = "Isha"; nextIdx = -1; until = span(PrayerTimes.forDay(tm)[0] - ms) + " until Fajr"; }
+        // night mode: warmer and dimmer from NIGHT_FROM_HOUR until Fajr
+        boolean nightMode = Config.NIGHT_FROM_HOUR >= 0 && (now.get(Calendar.HOUR_OF_DAY) >= Config.NIGHT_FROM_HOUR || ms < t[0]);
+        int ns = nightMode ? 1 : 0;
+        if (ns != nightState) {
+            nightState = ns;
+            nightDim.animate().alpha(nightMode ? 0.38f : 0f).setDuration(2500).start();
+            nightWarm.animate().alpha(nightMode ? 0.13f : 0f).setDuration(2500).start();
+        }
+        showAyah(ld);
+        String nextOcc = Occasions.nextLine(ld);
+        occasionLine.setText(nextOcc == null ? "" : "Next  ·  " + nextOcc);
+        occasionLine.setVisibility(Hijri.of(ld)[1] == 9 ? View.GONE : View.VISIBLE);   // Ramadan: the countdown takes this spot
+        if (Hijri.of(ld)[1] == 9) {   // Ramadan: suhoor and iftar countdown
+            String r;
+            if (ms < t[0])      r = "Suhoor ends in " + span(t[0] - ms) + "   ·   Fajr " + DateFormat.format("h:mm a", t[0]);
+            else if (ms < t[4]) r = "Iftar in " + span(t[4] - ms) + "   ·   Maghrib " + DateFormat.format("h:mm a", t[4]);
+            else if (ms < t[5]) r = "Iftar time   ·   Isha in " + span(t[5] - ms);
+            else { long nf = PrayerTimes.forDay(tm)[0]; r = "Suhoor ends in " + span(nf - ms) + "   ·   Fajr " + DateFormat.format("h:mm a", nf); }
+            ramadanLine.setText(r);
+            ramadanLine.setVisibility(View.VISIBLE);
+        } else ramadanLine.setVisibility(View.GONE);
         boolean night = ms < t[1] || ms >= t[4];
         accent = night ? MOON : GOLD;
         hijriLine.setTextColor(accent);

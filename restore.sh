@@ -47,6 +47,9 @@ if [ -f backup/revoked-permissions.txt ]; then
   while read -r pkg perm; do [ -n "$pkg" ] && adb shell -n pm grant "$pkg" "$perm" </dev/null 2>/dev/null && echo "  granted $perm to $pkg"; done < backup/revoked-permissions.txt
 fi
 adb shell -n cmd notification disallow_listener io.home.tv/io.home.tv.NotifService </dev/null 2>/dev/null
+# give the stock launcher its notification listener back (install.sh swapped it for ours)
+L=$(grep -m1 '^enabled_notification_listeners=' backup/settings-secure.txt 2>/dev/null | cut -d= -f2- | tr ':' '\n' | grep '^com.google.android.apps.tv.launcherx/' | head -1)
+[ -n "$L" ] && adb shell -n cmd notification allow_listener "$L" </dev/null 2>/dev/null
 echo "  note: the deleted advertising ID can be recreated in Settings > Device Preferences > Ads (Get new advertising ID)"
 [ -f my-tv/manual-changes.txt ] && { echo "  These were changed by hand in the TV menus; switch them back the same way:"; sed 's/^/    /' my-tv/manual-changes.txt; }
 

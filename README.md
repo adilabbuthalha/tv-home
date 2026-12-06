@@ -24,7 +24,7 @@ The step-by-step version, with tips for filming it, is in [`TUTORIAL.md`](TUTORI
 
 | Your TV | Clean-up and privacy | Prayer home screen |
 |---|---|---|
-| Google TV (Chromecast with Google TV, TCL, Sony, Hisense, Philips) | Yes | Yes, it replaces the home screen |
+| Google TV (Chromecast with Google TV, TCL, Sony, Hisense, Philips) | Yes | Yes, it replaces the home screen. Google TV ranks its own home above any app, so `install.sh` tells you and `DISABLE_STOCK_HOME=1 ./install.sh <tv-ip>` turns it off (reversible). Tested on a Philips 75PQT8169 (Android 11) |
 | Android TV, Android 8 or later | Yes | Yes, it replaces the home screen (tested on a Hisense A4, Android TV 11) |
 | Amazon Fire TV (Fire OS 7 or 8) | Partly: some Amazon apps can't be turned off | As an app: Amazon keeps its own home screen, but the prayer alerts still pop up over anything you're watching |
 | Android TV older than Android 8 | Yes | No |
@@ -44,7 +44,14 @@ Not sure what you have? Look in Settings > About on the TV.
   - weather with a 3-day outlook
   - rotating wallpapers
   - search, an inputs menu, Wi-Fi status, a notification panel and a connection-lost alert
-  - anything else you ask for when the prompt asks its questions (reminders, Ramadan countdowns, larger text, Arabic)
+  - a soft chime at prayer time (silent at Fajr), made in code with no sound file
+  - a Jumu'ah reminder on Fridays
+  - a suhoor and iftar countdown, shown only in Ramadan
+  - Eid and other Islamic dates marked on the week strip, and a "next occasion" line
+  - a daily ayah or dua card (Arabic and English; the text comes from verified Quran sources, see `launcher/src/io/home/tv/Ayahs.java`)
+  - night mode (warmer and dimmer from an hour you choose until Fajr)
+  - a dock you can reorder (`DOCK=...`) and names for your HDMI inputs (`INPUT_NOTES=...`)
+  - anything else you ask for when the prompt asks its questions (reminders, larger text, Arabic)
 - **It runs on the TV.** Prayer times are calculated on the TV, using the usual method for your country unless you pick another. The only outside request is the weather, which sends city-level coordinates to [Open-Meteo](https://open-meteo.com) (free, no account).
 
 ## Undo everything
@@ -61,7 +68,8 @@ This re-enables every app that was turned off, gives back removed permissions, p
 ./install.sh <tv-ip>                                  # installs it and makes it the home screen
 ```
 - `<tv-ip>` is the TV's IP address, like `192.168.1.50`. For a TV paired with Wireless debugging, use `192.168.1.50:<port>` instead.
-- On Windows, run the scripts inside WSL (Ubuntu).
+- On Windows, run the scripts inside WSL (Ubuntu). Git Bash also works if `adb`, a JDK 17 and `zip` are on the PATH, `ANDROID_HOME` is set in Windows style (`C:/Users/you/Android/Sdk`), and you run `export MSYS_NO_PATHCONV=1` before the adb scripts (otherwise Git Bash rewrites paths such as `/data`).
+- Optional extras for `configure.sh` are environment variables, for example: `DOCK="com.netflix.ninja,livetv,com.google.android.youtube.tv,apps,settings" JUMUAH_LABEL="1:15 pm" INPUT_NOTES="HDMI 1=PlayStation 5" NIGHT_FROM=21 ./configure.sh ...` (run `./configure.sh` with no arguments to see them all).
 - Change settings with `tools/setting.sh <tv-ip> global private_dns_mode hostname` (and so on) instead of a bare `adb shell settings put`. It records the change so `restore.sh` can put the original value back.
 - `examples/` shows what was turned off on one TV and why. Package names differ by brand, so check each line against your own TV.
 - Run `./configure.sh` with no arguments to see every option, including the prayer methods and the minute offsets that match your masjid.

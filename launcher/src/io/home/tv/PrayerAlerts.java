@@ -35,6 +35,7 @@ import java.util.Calendar;
  */
 public class PrayerAlerts extends BroadcastReceiver {
     static final String ACTION = "io.home.tv.PRAYER_ALERT";
+    static final String JUMUAH = "Jumuah";
     static final long LEAD_MS = Config.ALERT_LEAD_MIN * 60000L;
     static final long SHOW_MS = 8000L;
     static final long STALE_MS = 2 * 60000L;
@@ -47,6 +48,14 @@ public class PrayerAlerts extends BroadcastReceiver {
         for (int dayOffset = 0; dayOffset <= 1; dayOffset++) {
             Calendar day = Calendar.getInstance();
             day.add(Calendar.DAY_OF_MONTH, dayOffset);
+            if (Config.JUMUAH_REMIND_MIN >= 0 && day.get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY) {
+                Calendar j = (Calendar) day.clone();
+                j.set(Calendar.HOUR_OF_DAY, Config.JUMUAH_REMIND_MIN / 60);
+                j.set(Calendar.MINUTE, Config.JUMUAH_REMIND_MIN % 60);
+                j.set(Calendar.SECOND, 0); j.set(Calendar.MILLISECOND, 0);
+                long jt = j.getTimeInMillis();
+                if (jt > now + 1000 && jt < bestAt) { bestAt = jt; bestName = JUMUAH; bestLead = false; bestPrayer = jt; }
+            }
             long[] t = PrayerTimes.forDay(day);
             for (int idx : PrayerTimes.PRAYERS) {
                 long lead = t[idx] - LEAD_MS;
@@ -78,12 +87,22 @@ public class PrayerAlerts extends BroadcastReceiver {
                 boolean lead = intent.getBooleanExtra("lead", false);
                 long prayerAt = intent.getLongExtra("prayer", at);
                 new Handler(Looper.getMainLooper()).post(() -> {
+                    if (JUMUAH.equals(name)) {
+                        card(app, dot(app, MainActivity.GOLD), "Jumu'ah today",
+                                (Config.JUMUAH_LABEL.isEmpty() ? "Friday prayer" : "Friday prayer at " + Config.JUMUAH_LABEL) + "  ·  Back to close", SHOW_MS, pr::finish);
+                        Chime.play();
+                        return;
+                    }
+                    boolean iftar = "Maghrib".equals(name) && Hijri.of(java.time.LocalDate.now())[1] == 9;
                     RingView ring = new RingView(app);
                     ring.setProgress(lead ? 0f : 1f);
                     ring.setCenter(lead ? String.valueOf(Config.ALERT_LEAD_MIN) : "", lead ? "min" : "");
                     if (lead) ring.animateTo(1f, SHOW_MS);
-                    card(app, ring, lead ? name + " in " + Config.ALERT_LEAD_MIN + " minutes" : "It's time for " + name,
-                            DateFormat.format("h:mm a", prayerAt) + "  ·  Back to close", SHOW_MS, pr::finish);
+                    String title = lead ? (iftar ? "Iftar" : name) + " in " + Config.ALERT_LEAD_MIN + " minutes"
+                            : (iftar ? "Iftar time  ·  Maghrib" : "It's time for " + name);
+                    card(app, ring, title, DateFormat.format("h:mm a", prayerAt) + "  ·  Back to close", SHOW_MS, pr::finish);
+                    // a soft chime at prayer time, but never at Fajr (people are asleep)
+                    if (!lead && !"Fajr".equals(name)) Chime.play();
                 });
             }
         }

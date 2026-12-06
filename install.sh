@@ -28,6 +28,28 @@ if [ "$(tv_kind)" = firetv ]; then
 else
   echo "Making it the home screen"
   adb shell -n cmd package set-home-activity io.home.tv/.MainActivity </dev/null
+  # Some TVs (Google TV, many Android TVs) rank their own home above any app we install, so the Home button
+  # would still open the stock home. Say so, and offer the fix: turn those stock home apps off (reversible).
+  home_now() { adb shell -n cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME </dev/null | tail -1 | tr -d '\r'; }
+  if [ "$(home_now)" != "io.home.tv/.MainActivity" ]; then
+    if [ "${DISABLE_STOCK_HOME:-}" = 1 ]; then
+      for _ in 1 2 3; do
+        cur=$(home_now); pkg=${cur%%/*}
+        [ "$cur" = "io.home.tv/.MainActivity" ] && break
+        case "$pkg" in
+          com.google.android.apps.tv.launcherx|com.google.android.tvlauncher|com.google.android.tungsten.setupwraith) ;;
+          *) echo "  $pkg is the home now and isn't one of the stock launchers we know: not touching it."; break;;
+        esac
+        echo "  turning off $pkg so the new home can take over (restore.sh turns it back on)"
+        grep -qx "$pkg" backup/disabled-by-us.txt 2>/dev/null || echo "$pkg" >> backup/disabled-by-us.txt
+        adb shell -n pm disable-user --user 0 "$pkg" </dev/null
+        adb shell -n cmd package set-home-activity io.home.tv/.MainActivity </dev/null
+      done
+    else
+      echo "  The Home button still opens: $(home_now)"
+      echo "  This TV's own home outranks any app. To turn it off (reversible), run:  DISABLE_STOCK_HOME=1 ./install.sh ${1}"
+    fi
+  fi
   adb shell -n input keyevent KEYCODE_HOME </dev/null
 fi
 echo "Done. To undo everything: ./restore.sh ${1}"
